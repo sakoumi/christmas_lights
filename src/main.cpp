@@ -13,7 +13,7 @@ void setup() {
 }
 
 void loop() {
-  // m.flag();
-  // delay(10000);
+  m.flag();
+  delay(1000);
   m.firework();
 }

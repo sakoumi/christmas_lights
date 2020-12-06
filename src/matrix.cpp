@@ -73,7 +73,6 @@ void Matrix::setPixelColor(byte x, byte y, CRGB color) {
         return;
     }
     uint16_t idx = getPixelIndex(x, y);
-    Serial.print(String(idx) + " ");
     _leds[idx] = color;
 }
 
@@ -116,20 +115,30 @@ void Matrix::firework() {
 
     byte max_radius = byte(max(max(l_top, l_bottom), max(r_top, r_bottom)));
     byte cur_radius = 1;
+    byte hue = 0;
 
     while (cur_radius < max_radius) {
-        FastLED.clear();
-        writeCircle(x, y, cur_radius);
-        FastLED.show();
-        cur_radius++;
+        if (_timer.isTick()) {
+            hue += 3;
+            FastLED.clear();
+            writeCircle(x, y, cur_radius, CHSV((byte)(hue + cur_radius * float(255 / _width)), 255, 255));
+            // byte nX = _width - x - 1;
+            // byte nY = _height - y - 1;
+            // writeCircle(nX, nY, cur_radius, CHSV((byte)(hue + cur_radius * float(255 / _width)), 255, 255));
+            // byte nnX = nX / 2;
+            // byte nnY = nY / 2;
+            // writeCircle(nnX, nnY, cur_radius, CHSV((byte)(hue + cur_radius * float(255 / _width)), 255, 255));
+            FastLED.show();
+            cur_radius++;
+            _timer.reset();
+        }
     }
 }
 
-void Matrix::writeCircle(byte x0, byte y0, byte r) {
+void Matrix::writeCircle(byte x0, byte y0, byte r, CRGB c) {
     int8_t x = 0;
     int8_t y = r;
     int8_t delta = 1 - 2 * r;
-    CRGB c = CRGB(255, 255, 255);
 
     while (y >= 0) {
         if ((x0 + x < _width) && (y0 + y < _height)) {

@@ -31,8 +31,9 @@ class Matrix {
         byte _matrix_type = 0;       // 0 - zigzag, 1 - parallel
         byte _pixels_count;
         CRGB* _leds;
+        Timer _timer = Timer(100);
 
-        void writeCircle(byte x0, byte y0, byte r);
+        void writeCircle(byte x0, byte y0, byte r, CRGB c);
 
     public:
         Matrix(byte width, byte height, MATRIX_CONN matrix_conn, byte matrix_type);
