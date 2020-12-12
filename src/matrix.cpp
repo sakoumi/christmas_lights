@@ -103,8 +103,7 @@ void Matrix::runningText(String text, uint32_t color) {
 }
 
 void Matrix::snowfall() {
-    // FastLED.clear();
-    _timer.setInterval(150);
+    _timer.setInterval(130);
 
     if (_timer.isTick()) {
         for (byte x = 0; x < _width; x++) {
@@ -124,6 +123,25 @@ void Matrix::snowfall() {
                 setPixelColor(x, _height -1 , 0x000000);
             }
         }
+
+        FastLED.show();
+    }
+}
+
+void Matrix::clock(DateTime dt, uint32_t color) {
+    _timer.setInterval(1000);
+
+    if (_timer.isTick()) {
+        FastLED.clear();
+
+        drawDigit3x5(dt.hour() / 10, 0, 7, color);
+        drawDigit3x5(dt.hour() % 10, 4, 7, color);
+
+        drawDigit3x5(dt.minute() / 10, 7, 7, color);
+        drawDigit3x5(dt.minute() % 10, 11, 7, color);
+
+        drawDigit3x5(dt.second() / 10, 4, 1, color);
+        drawDigit3x5(dt.second() % 10, 7, 1, color);
 
         FastLED.show();
     }
@@ -181,19 +199,6 @@ void Matrix::drawCircle(byte x0, byte y0, byte r, CRGB c) {
         delta += (2 * (x - y));
         y -= 1;
     }
-}
-
-void Matrix::clock(DateTime dt, uint32_t color) {
-    byte hoursX = 0, hoursY = 4;
-    byte minutesX = 8, minutesY = 4;
-
-    // draw hours
-    drawDigit3x5(dt.hour() / 10, hoursX, hoursY, CRGB::Red);
-    drawDigit3x5(dt.hour() % 10, hoursX + 3, hoursY, CRGB::Red);
-
-    // draw minutes
-    drawDigit3x5(dt.minute() / 10, minutesX, minutesY, CRGB::Red);
-    drawDigit3x5(dt.minute() % 10, minutesX + 3, minutesY, CRGB::Red);
 }
 
 void Matrix::drawDigit3x5(byte digit, byte x, byte y, CRGB color) {

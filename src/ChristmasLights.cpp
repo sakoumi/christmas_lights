@@ -8,7 +8,7 @@
 // #define LED_PIN 9
 #define COLOR_ORDER GRB
 #define EFFECT_TIMEOUT_SEC 10
-#define MODES_COUNT 6
+#define MODES_COUNT 7
 
 Matrix m = Matrix(14, 13, RTD, 0);
 byte currentMode = 0;
@@ -44,6 +44,10 @@ void runEffects(byte mode) {
     case 5:
       m.snowfall();
       break;
+    case 6:
+      DateTime now = clock.now();
+      m.clock(now, 0xFFFF80);
+      break;
   }
 }
 
@@ -56,14 +60,6 @@ void nextMode() {
 }
 
 void loop() {
-  DateTime now = clock.now();
-  char dtFormat[] = "DD-MM-YYYY hh:mm";
-  Serial.println(now.toString(dtFormat));
-
-
-  delay(60000);
-
-
   // runEffects(currentMode);
   // if (modeTimer.isTick()) {
   //   nextMode();

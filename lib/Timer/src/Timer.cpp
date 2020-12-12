@@ -1,4 +1,4 @@
-#include "timer.h"
+#include "Timer.h"
 
 Timer::Timer(uint32_t interval) {
     _interval = interval;

@@ -2,8 +2,9 @@
 #include <FastLED.h>
 #include <RTClib.h>
 
+#include <Timer.h>
+
 #include "text.h"
-#include "timer.h"
 
 #ifndef COLOR_ORDER
 #define COLOR_ORDER GRB
@@ -31,17 +32,17 @@ class Matrix {
         const byte LETTER_WIDHT = 5;
         const byte LETTER_HEIGHT = 8;
 
-        MATRIX_CONN _matrix_conn;    // matrix connection type
-        byte _width = 0;             // matrix width
-        byte _height = 0;            // matrix height
-        byte _matrix_type = 0;       // 0 - zigzag, 1 - parallel
+        MATRIX_CONN _matrix_conn;          // matrix connection type
+        byte _width = 0;                   // matrix width
+        byte _height = 0;                  // matrix height
+        byte _matrix_type = 0;             // 0 - zigzag, 1 - parallel
         uint16_t _pixels_count;
         CRGB* _leds;
         Timer _timer = Timer(100);
-        byte _text_height = 2;       // высота, на которой бежит текст (от низа матрицы)
-        bool _text_direction = true; // 1 - по горизонтали, 0 - по вертикали
-        bool _mirror_vertically = false;          // отразить текст по вертикали (0 / 1)
-        bool _mirror_horizontally = false;        // отразить текст по горизонтали (0 / 1)
+        byte _text_height = 2;             // высота, на которой бежит текст (от низа матрицы)
+        bool _text_direction = true;       // 1 - по горизонтали, 0 - по вертикали
+        bool _mirror_vertically = false;   // отразить текст по вертикали (0 / 1)
+        bool _mirror_horizontally = false; // отразить текст по горизонтали (0 / 1)
 
         void drawCircle(byte x0, byte y0, byte r, CRGB c);
         void drawLetter(uint8_t index, uint8_t letter, int16_t offset, uint32_t color);
