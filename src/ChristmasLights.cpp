@@ -7,7 +7,7 @@
 
 #include "matrix.h"
 
-// #define LED_PIN 9
+#define LED_PIN 9
 #define COLOR_ORDER GRB
 #define EFFECT_TIMEOUT_SEC 10
 #define MODES_COUNT 24
