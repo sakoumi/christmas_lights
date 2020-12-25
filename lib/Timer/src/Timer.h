@@ -1,13 +1,19 @@
+#ifndef TIMER_H
+#define TIMER_H
+
 #include <Arduino.h>
 
-class Timer {
-    private:
-        uint32_t _tick_time = 0;
-        uint32_t _interval = 0;
-    
-    public:
-        Timer(uint32_t interval);
-        void reset();
-        void setInterval(uint32_t interval);
-        bool isTick();
+class Timer
+{
+private:
+    unsigned long tick_time_ = 0;
+    unsigned long interval_ = 0;
+
+public:
+    Timer(unsigned long interval);
+    void reset();
+    void setInterval(unsigned long interval);
+    bool isTick();
 };
+
+#endif

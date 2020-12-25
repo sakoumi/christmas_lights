@@ -1,21 +1,26 @@
 #include "Timer.h"
 
-Timer::Timer(uint32_t interval) {
-    _interval = interval;
-    _tick_time = millis();
+Timer::Timer(unsigned long interval)
+    : interval_(interval)
+{
+    tick_time_ = millis();
 }
 
-void Timer::reset() {
-    _tick_time = millis();
+void Timer::reset()
+{
+    tick_time_ = millis();
 }
 
-void Timer::setInterval(uint32_t interval) {
-    _interval = interval;
+void Timer::setInterval(unsigned long interval)
+{
+    interval_ = interval;
 }
 
-bool Timer::isTick() {
-    if ((millis() -_tick_time) > _interval) {
-        _tick_time = millis();
+bool Timer::isTick()
+{
+    if ((millis() - tick_time_) > interval_)
+    {
+        tick_time_ = millis();
         return true;
     }
 
