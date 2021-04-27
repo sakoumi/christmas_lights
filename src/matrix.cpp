@@ -330,8 +330,8 @@ void Matrix::fireRoutine()
             if (x > 15)
                 new_x = x - 15;
             CRGB color = CHSV(
-                hue_add + pgm_read_byte(&(kHueMask[0][new_x])),                                 // H
-                255,                                                                            // S
+                hue_add + pgm_read_byte(&(kHueMask[0][new_x])),                                    // H
+                255,                                                                               // S
                 (byte)(((100.0 - pcnt_) * matrix_value_[0][new_x] + pcnt_ * line_[new_x]) / 100.0) // V
             );
             setPixelColor(new_x, 0, color);
