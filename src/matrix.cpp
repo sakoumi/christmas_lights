@@ -73,7 +73,7 @@ void Matrix::ballRoutine()
                 {
                     ball_color_ = CHSV(random(0, 9) * 28, 255, 255);
                 }
-                //vector_b_[i] += random(0, 6) - 3;
+                // vector_b_[i] += random(0, 6) - 3;
             }
         }
 
@@ -85,7 +85,7 @@ void Matrix::ballRoutine()
             {
                 ball_color_ = CHSV(random(0, 9) * 28, 255, 255);
             }
-            //vector_b_[0] += random(0, 6) - 3;
+            // vector_b_[0] += random(0, 6) - 3;
         }
         if (coord_b_[1] > (m_height_ - ball_size) * 10)
         {
@@ -95,7 +95,7 @@ void Matrix::ballRoutine()
             {
                 ball_color_ = CHSV(random(0, 9) * 28, 255, 255);
             }
-            //vector_b_[1] += random(0, 6) - 3;
+            // vector_b_[1] += random(0, 6) - 3;
         }
         FastLED.clear();
         for (byte i = 0; i < ball_size; i++)
@@ -273,7 +273,7 @@ void Matrix::fireRoutine()
 
         int nextv;
 
-        //each row interpolates with the one before it
+        // each row interpolates with the one before it
         for (unsigned char y = m_height_ - 1; y > 0; y--)
         {
             for (unsigned char x = 0; x < m_width_; x++)
@@ -323,7 +323,7 @@ void Matrix::fireRoutine()
             }
         }
 
-        //first row interpolates with the "next" line
+        // first row interpolates with the "next" line
         for (unsigned char x = 0; x < m_width_; x++)
         {
             byte new_x = x;
@@ -460,7 +460,7 @@ void Matrix::matrixRoutine()
 {
     if (_timer.isTick())
     {
-        CRGB matrix_color = CRGB::White; //for green matrix use CRGB::Lime
+        CRGB matrix_color = CRGB::White; // for green matrix use CRGB::Lime
         for (byte x = 0; x < m_width_; x++)
         {
             CRGB c = getPixelColor(x, m_height_ - 1);
