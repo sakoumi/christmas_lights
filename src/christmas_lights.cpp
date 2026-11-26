@@ -9,111 +9,100 @@
 
 #define LED_PIN 9
 #define COLOR_ORDER GRB
-#define EFFECT_TIMEOUT_SEC 10
-#define MODES_COUNT 24
+#define EFFECT_TIMEOUT_SEC 30
+#define MODES_COUNT 22
+#define WIDTH 14
+#define HEIGHT 13
 
-Matrix m = Matrix(14, 13, kRtd, 0);
+Matrix m = Matrix(WIDTH, HEIGHT, lLtd, 0);
 byte current_mode = 0;
 Timer mode_timer = Timer(10000);
 RTC_DS3231 clock;
 
-void setup()
-{
+void setup() {
   Serial.begin(9600);
+  clock.begin();
 
   Wire.begin();
 
   m.setup();
   mode_timer.setInterval(EFFECT_TIMEOUT_SEC * 1000);
-  // modeTimer.setInterval(600000);
 }
 
-void runEffects(byte mode)
-{
-  switch (mode)
-  {
+void runEffects(byte mode) {
+  switch (mode) {
   case 0:
-    m.runningText("С НОВЫМ 2021 ГОДОМ!", 1);
+    m.runningText("С НОВЫМ 2027 ГОДОМ!", 1);
     break;
   case 1:
     m.runningText("HAPPY NEW YEAR!", 2);
     break;
   case 2:
-    m.runningText("Люблю Лерку!", 0xff0066);
+    m.fireRoutine();
     break;
   case 3:
-    m.flag();
-    break;
-  case 4:
     m.firework();
     break;
-  case 5:
+  case 4:
     m.snowfall();
     break;
-  case 6:
-  {
+  case 5: {
     DateTime now = clock.now();
     m.clock(now, 0xFFFF80);
-  }
-  break;
-  case 7:
+  } break;
+  case 6:
     m.rainbowNoise();
     break;
-  case 8:
+  case 7:
     m.lavaNoise();
     break;
-  case 9:
+  case 8:
     m.plasmaNoise();
     break;
-  case 10:
+  case 9:
     m.cloudNoise();
     break;
-  case 11:
+  case 10:
     m.rainbowStripeNoise();
     break;
-  case 12:
+  case 11:
     m.zebraNoise();
     break;
-  case 13:
+  case 12:
     m.forestNoise();
     break;
-  case 14:
+  case 13:
     m.oceanNoise();
     break;
-  case 15:
+  case 14:
     m.rainbowDiagonalRoutine();
     break;
-  case 16:
+  case 15:
     m.madnessNoise();
     break;
-  case 17:
+  case 16:
     m.rainbowRoutine();
     break;
-  case 18:
+  case 17:
     m.ballRoutine();
     break;
-  case 19:
+  case 18:
     m.colorFlash();
     break;
-  case 20:
+  case 19:
     m.matrixRoutine();
     break;
-  case 21:
+  case 20:
     m.starfallRoutine();
     break;
-  case 22:
+  case 21:
     m.ballsRoutine();
-    break;
-  case 23:
-    m.fireRoutine();
     break;
   }
 }
 
-void wifeEffects(byte mode)
-{
-  switch (mode)
-  {
+void wifeEffects(byte mode) {
+  switch (mode) {
   case 0:
     m.snowfall();
     break;
@@ -123,21 +112,17 @@ void wifeEffects(byte mode)
   }
 }
 
-void nextMode()
-{
-  if (current_mode == MODES_COUNT - 1)
-  {
+void nextMode() {
+  if (current_mode == MODES_COUNT - 1) {
     current_mode = 0;
     return;
   }
   current_mode++;
 }
 
-void loop()
-{
+void loop() {
   runEffects(current_mode);
-  if (mode_timer.isTick())
-  {
+  if (mode_timer.isTick()) {
     nextMode();
     mode_timer.reset();
     m.clear();
