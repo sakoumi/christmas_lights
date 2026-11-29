@@ -333,7 +333,7 @@ void LedMatrix::fadePixel(uint8_t x, uint8_t y, uint8_t step) {
   }
 }
 
-const byte kFontHEX[][5] PROGMEM = {
+const uint8_t kFontHEX[][5] PROGMEM = {
     {0x00, 0x00, 0x00, 0x00, 0x00}, //   0x20 32
     {0x00, 0x00, 0x6f, 0x00, 0x00}, // ! 0x21 33
     {0x00, 0x07, 0x00, 0x07, 0x00}, // " 0x22 34
@@ -497,7 +497,7 @@ const byte kFontHEX[][5] PROGMEM = {
     {0x08, 0x54, 0x34, 0x14, 0x7c}, // я 255
 };
 
-const byte kFont3x5[][3] PROGMEM = {
+const uint8_t kFont3x5[][3] PROGMEM = {
     {0b11111, 0b10001, 0b11111}, // 0
     {0b00000, 0b00000, 0b11111}, // 1
     {0b10111, 0b10101, 0b11101}, // 2
