@@ -24,7 +24,7 @@ const uint8_t kHueMask[8][16] PROGMEM = {
 
 EffectManager::EffectManager(LedMatrix &matrix, uint32_t effect_duration_s)
     : led_matrix_(matrix), switch_timer_(effect_duration_s * 1000UL),
-      speed_timer_(100) {
+      speed_timer_(70) {
   enabled_mask_ = (COUNT >= 32) ? 0xFFFFFFFFUL : ((1UL << COUNT) - 1);
   randomSeed(analogRead(0) + analogRead(1));
 }
@@ -154,7 +154,7 @@ void EffectManager::runEffect(uint8_t id) {
     effectMatrix();
     break;
   case RUNNING_BY_TEXT:
-    effectRunningText("З НОВЫМ 2027 ГОДАМ!", 1);
+    effectRunningText("З НОВЫМ ГОДАМ!", 1);
     break;
   case RUNNING_EN_TEXT:
     effectRunningText("HAPPY NEW YEAR!", 2);
@@ -393,6 +393,7 @@ void EffectManager::effectMatrix(uint8_t spawn_chance, uint8_t tail_fade) {
   }
   FastLED.show();
 }
+
 void EffectManager::effectRunningText(const char *text, uint32_t color) {
   if (!speed_timer_.isTick() || text == nullptr) {
     return;
@@ -425,6 +426,7 @@ void EffectManager::effectRunningText(const char *text, uint32_t color) {
   }
   FastLED.show();
 }
+
 void EffectManager::effectClock(const DateTime &dt, CRGB color) {
   if (!speed_timer_.isTick()) {
     return;
@@ -438,6 +440,7 @@ void EffectManager::effectClock(const DateTime &dt, CRGB color) {
   led_matrix_.drawDigit3x5(dt.second() % 10, 7, 1, color);
   FastLED.show();
 }
+
 void EffectManager::effectStarfall(uint8_t tail_step, uint8_t saturation,
                                    uint8_t star_dense) {
   if (!speed_timer_.isTick()) {
@@ -484,6 +487,7 @@ void EffectManager::effectStarfall(uint8_t tail_step, uint8_t saturation,
   }
   FastLED.show();
 }
+
 void EffectManager::effectFire(uint8_t hue_add, bool sparkles) {
   if (!speed_timer_.isTick()) {
     return;
@@ -544,59 +548,115 @@ void EffectManager::effectFire(uint8_t hue_add, bool sparkles) {
   fire_pcnt_ += 30;
   FastLED.show();
 }
+
 void EffectManager::effectFlyingBall(bool is_random_color, uint8_t ball_size) {
   if (!speed_timer_.isTick()) {
     return;
   }
+
   const uint8_t w = led_matrix_.width();
   const uint8_t h = led_matrix_.height();
-  if (w <= ball_size || h <= ball_size) {
+  if (w <= ball_size || h <= ball_size || ball_size == 0) {
     return;
   }
+
+  // Fixed-point scale (10 units = 1 pixel)
+  constexpr int16_t kScale = 10;
+
   if (!ball_initialized_) {
-    ball_coord_[0] = ((w - ball_size) * 10) / 2;
-    ball_coord_[1] = ((h - ball_size) * 10) / 2;
-    ball_vector_[0] = random(0, 2) ? 6 : -6;
-    ball_vector_[1] = random(0, 2) ? 5 : -5;
+    ball_coord_[0] = ((w - ball_size) * kScale) / 2;
+    ball_coord_[1] = ((h - ball_size) * kScale) / 2;
+    // Uniform straight diagonal velocity (no jittery 6 vs 5 step mismatch)
+    ball_vector_[0] = random(0, 2) ? 4 : -4;
+    ball_vector_[1] = random(0, 2) ? 3 : -3;
     ball_color_ = CHSV(random8(), 255, 255);
     ball_initialized_ = true;
   }
-  const int16_t max_x = (w - ball_size) * 10;
-  const int16_t max_y = (h - ball_size) * 10;
-  for (uint8_t i = 0; i < 2; i++) {
-    ball_coord_[i] += ball_vector_[i];
-    if (ball_coord_[i] < 0) {
-      ball_coord_[i] = 0;
-      ball_vector_[i] = -ball_vector_[i];
-      if (is_random_color) {
-        ball_color_ = CHSV(random(0, 9) * 28, 255, 255);
-      }
-    }
-  }
-  if (ball_coord_[0] > max_x) {
-    ball_coord_[0] = max_x;
+
+  const int16_t max_x = (w - ball_size) * kScale;
+  const int16_t max_y = (h - ball_size) * kScale;
+
+  // Move and bounce off walls with exact reflection
+  if (ball_coord_[0] + ball_vector_[0] < 0) {
+    ball_coord_[0] = -(ball_coord_[0] + ball_vector_[0]);
     ball_vector_[0] = -ball_vector_[0];
     if (is_random_color) {
       ball_color_ = CHSV(random(0, 9) * 28, 255, 255);
     }
+  } else if (ball_coord_[0] + ball_vector_[0] > max_x) {
+    ball_coord_[0] = 2 * max_x - (ball_coord_[0] + ball_vector_[0]);
+    ball_vector_[0] = -ball_vector_[0];
+    if (is_random_color) {
+      ball_color_ = CHSV(random(0, 9) * 28, 255, 255);
+    }
+  } else {
+    ball_coord_[0] += ball_vector_[0];
   }
-  if (ball_coord_[1] > max_y) {
-    ball_coord_[1] = max_y;
+
+  if (ball_coord_[1] + ball_vector_[1] < 0) {
+    ball_coord_[1] = -(ball_coord_[1] + ball_vector_[1]);
     ball_vector_[1] = -ball_vector_[1];
     if (is_random_color) {
       ball_color_ = CHSV(random(0, 9) * 28, 255, 255);
     }
+  } else if (ball_coord_[1] + ball_vector_[1] > max_y) {
+    ball_coord_[1] = 2 * max_y - (ball_coord_[1] + ball_vector_[1]);
+    ball_vector_[1] = -ball_vector_[1];
+    if (is_random_color) {
+      ball_color_ = CHSV(random(0, 9) * 28, 255, 255);
+    }
+  } else {
+    ball_coord_[1] += ball_vector_[1];
   }
+
   led_matrix_.clear();
-  uint8_t base_x = static_cast<uint8_t>(ball_coord_[0] / 10);
-  uint8_t base_y = static_cast<uint8_t>(ball_coord_[1] / 10);
-  for (uint8_t dx = 0; dx < ball_size; dx++) {
-    for (uint8_t dy = 0; dy < ball_size; dy++) {
-      led_matrix_.setPixelColor(base_x + dx, base_y + dy, ball_color_);
+
+  // Sub-pixel circle center and radius in fixed-point units
+  const int16_t radius = (ball_size * kScale) / 2;
+  const int16_t center_x = ball_coord_[0] + radius - (kScale / 2);
+  const int16_t center_y = ball_coord_[1] + radius - (kScale / 2);
+
+  // Render anti-aliased round ball
+  for (uint8_t x = 0; x < w; x++) {
+    int16_t dx = static_cast<int16_t>(x) * kScale - center_x;
+    if (dx < -radius - kScale || dx > radius + kScale) {
+      continue;
+    }
+
+    for (uint8_t y = 0; y < h; y++) {
+      int16_t dy = static_cast<int16_t>(y) * kScale - center_y;
+      if (dy < -radius - kScale || dy > radius + kScale) {
+        continue;
+      }
+
+      // Distance from pixel center to ball center
+      int32_t dist_sq =
+          static_cast<int32_t>(dx) * dx + static_cast<int32_t>(dy) * dy;
+      int32_t outer_r = radius + (kScale / 2);
+
+      if (dist_sq <= outer_r * outer_r) {
+        uint16_t dist =
+            static_cast<uint16_t>(sqrtf(static_cast<float>(dist_sq)));
+        int16_t inner_r = radius - (kScale / 2);
+
+        if (dist <= inner_r) {
+          // Solid core of the ball
+          led_matrix_.setPixelColor(x, y, ball_color_);
+        } else {
+          // Smooth anti-aliased edge (linear falloff across 1 pixel)
+          uint8_t edge_alpha =
+              static_cast<uint8_t>(((outer_r - dist) * 255) / kScale);
+          CRGB edge_color = ball_color_;
+          edge_color.nscale8(edge_alpha);
+          led_matrix_.setPixelColor(x, y, edge_color);
+        }
+      }
     }
   }
+
   FastLED.show();
 }
+
 void EffectManager::effectFlyingBalls(bool ball_track, uint8_t track_step) {
   if (!speed_timer_.isTick()) {
     return;
@@ -645,6 +705,7 @@ void EffectManager::effectFlyingBalls(bool ball_track, uint8_t track_step) {
   }
   FastLED.show();
 }
+
 void EffectManager::shufflePixelOrder() {
   uint16_t count = led_matrix_.pixels_count();
   if (count > kMaxPixels) {
@@ -660,6 +721,7 @@ void EffectManager::shufflePixelOrder() {
     pixel_order_[j] = tmp;
   }
 }
+
 void EffectManager::effectPixelFill() {
   if (!speed_timer_.isTick()) {
     return;
@@ -691,6 +753,7 @@ void EffectManager::effectPixelFill() {
   }
   FastLED.show();
 }
+
 void EffectManager::initIcicles() {
   const uint8_t w = led_matrix_.width();
   const uint8_t h = led_matrix_.height();
@@ -718,6 +781,7 @@ void EffectManager::initIcicles() {
   }
   icicles_initialized_ = true;
 }
+
 void EffectManager::effectIcicles() {
   if (!speed_timer_.isTick()) {
     return;
@@ -767,6 +831,7 @@ void EffectManager::effectIcicles() {
   }
   FastLED.show();
 }
+
 void EffectManager::initChristmasTree() {
   const uint8_t w = led_matrix_.width();
   const uint8_t h = led_matrix_.height();
@@ -791,6 +856,7 @@ void EffectManager::initChristmasTree() {
   }
   tree_initialized_ = true;
 }
+
 void EffectManager::effectChristmasTree() {
   if (!speed_timer_.isTick()) {
     return;
@@ -862,6 +928,7 @@ void EffectManager::effectChristmasTree() {
   }
   FastLED.show();
 }
+
 void EffectManager::effectSnowman() {
   if (!speed_timer_.isTick()) {
     return;
