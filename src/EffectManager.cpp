@@ -1,27 +1,5 @@
 #include <EffectManager.h>
 
-const uint8_t kValueMask[8][16] PROGMEM = {
-    {32, 0, 0, 0, 0, 0, 0, 32, 32, 0, 0, 0, 0, 0, 0, 32},
-    {64, 0, 0, 0, 0, 0, 0, 64, 64, 0, 0, 0, 0, 0, 0, 64},
-    {96, 32, 0, 0, 0, 0, 32, 96, 96, 32, 0, 0, 0, 0, 32, 96},
-    {128, 64, 32, 0, 0, 32, 64, 128, 128, 64, 32, 0, 0, 32, 64, 128},
-    {160, 96, 64, 32, 32, 64, 96, 160, 160, 96, 64, 32, 32, 64, 96, 160},
-    {192, 128, 96, 64, 64, 96, 128, 192, 192, 128, 96, 64, 64, 96, 128, 192},
-    {255, 160, 128, 96, 96, 128, 160, 255, 255, 160, 128, 96, 96, 128, 160,
-     255},
-    {255, 192, 160, 128, 128, 160, 192, 255, 255, 192, 160, 128, 128, 160, 192,
-     255}};
-
-const uint8_t kHueMask[8][16] PROGMEM = {
-    {1, 11, 19, 25, 25, 22, 11, 1, 1, 11, 19, 25, 25, 22, 11, 1},
-    {1, 8, 13, 19, 25, 19, 8, 1, 1, 8, 13, 19, 25, 19, 8, 1},
-    {1, 8, 13, 16, 19, 16, 8, 1, 1, 8, 13, 16, 19, 16, 8, 1},
-    {1, 5, 11, 13, 13, 13, 5, 1, 1, 5, 11, 13, 13, 13, 5, 1},
-    {1, 5, 11, 11, 11, 11, 5, 1, 1, 5, 11, 11, 11, 11, 5, 1},
-    {0, 1, 5, 8, 8, 5, 1, 0, 0, 1, 5, 8, 8, 5, 1, 0},
-    {0, 0, 1, 5, 5, 1, 0, 0, 0, 0, 1, 5, 5, 1, 0, 0},
-    {0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0}};
-
 EffectManager::EffectManager(LedMatrix &matrix, uint32_t effect_duration_s)
     : led_matrix_(matrix), switch_timer_(effect_duration_s * 1000UL),
       speed_timer_(70) {
@@ -68,6 +46,7 @@ void EffectManager::resetEffectStates() {
   tree_initialized_ = false;
   icicles_initialized_ = false;
   snowman_tick_ = 0;
+  clock_last_sec_ = 255;
 }
 
 void EffectManager::run() {
@@ -170,6 +149,9 @@ void EffectManager::runEffect(uint8_t id) {
     break;
   case FLYING_BALLS:
     effectFlyingBalls(true, 70);
+    break;
+  case CLOCK:
+    effectClock();
     break;
   default:
     break;
@@ -424,20 +406,6 @@ void EffectManager::effectRunningText(const char *text, uint32_t color) {
   if (text_offset_ < min_offset) {
     text_offset_ = w + 3;
   }
-  FastLED.show();
-}
-
-void EffectManager::effectClock(const DateTime &dt, CRGB color) {
-  if (!speed_timer_.isTick()) {
-    return;
-  }
-  FastLED.clear();
-  led_matrix_.drawDigit3x5(dt.hour() / 10, 0, 7, color);
-  led_matrix_.drawDigit3x5(dt.hour() % 10, 4, 7, color);
-  led_matrix_.drawDigit3x5(dt.minute() / 10, 7, 7, color);
-  led_matrix_.drawDigit3x5(dt.minute() % 10, 11, 7, color);
-  led_matrix_.drawDigit3x5(dt.second() / 10, 4, 1, color);
-  led_matrix_.drawDigit3x5(dt.second() % 10, 7, 1, color);
   FastLED.show();
 }
 
@@ -1019,3 +987,84 @@ void EffectManager::effectSnowman() {
   snowman_tick_ = (snowman_tick_ + 1) % 32;
   FastLED.show();
 }
+
+void EffectManager::attachRTC(RTC_DS3231 *rtc, CRGB color) {
+  rtc_ = rtc;
+  clock_color_ = color;
+}
+
+bool EffectManager::isRtcConnected() const {
+  if (rtc_ == nullptr) {
+    return false;
+  }
+  Wire.beginTransmission(kRtcI2cAddress);
+  return (Wire.endTransmission() == 0);
+}
+
+void EffectManager::effectClock() {
+  if (!isRtcConnected()) {
+    setEnabled(CLOCK, false);
+    return;
+  }
+
+  DateTime dt = rtc_->now();
+  if (!dt.isValid()) {
+    return;
+  }
+
+  uint8_t sec = dt.second();
+  if (sec == clock_last_sec_) {
+    return;
+  }
+  clock_last_sec_ = sec;
+
+  const uint8_t w = led_matrix_.width();
+  const uint8_t h = led_matrix_.height();
+  if (w < 14 || h < 12) {
+    return;
+  }
+
+  const uint8_t sx = (w - 14) / 2;
+  const uint8_t top_y = h - 6;
+  const uint8_t bottom_y = 1;
+
+  led_matrix_.clear();
+
+  // Hours (HH)
+  led_matrix_.drawDigit3x5(dt.hour() / 10, sx + 0, top_y, clock_color_);
+  led_matrix_.drawDigit3x5(dt.hour() % 10, sx + 4, top_y, clock_color_);
+
+  // Minutes (MM)
+  led_matrix_.drawDigit3x5(dt.minute() / 10, sx + 7, top_y, clock_color_);
+  led_matrix_.drawDigit3x5(dt.minute() % 10, sx + 11, top_y, clock_color_);
+
+  // Seconds (SS)
+  CRGB sec_color = clock_color_;
+  sec_color.nscale8(180);
+  led_matrix_.drawDigit3x5(sec / 10, sx + 4, bottom_y, sec_color);
+  led_matrix_.drawDigit3x5(sec % 10, sx + 8, bottom_y, sec_color);
+
+  FastLED.show();
+}
+
+const uint8_t kValueMask[8][16] PROGMEM = {
+    {32, 0, 0, 0, 0, 0, 0, 32, 32, 0, 0, 0, 0, 0, 0, 32},
+    {64, 0, 0, 0, 0, 0, 0, 64, 64, 0, 0, 0, 0, 0, 0, 64},
+    {96, 32, 0, 0, 0, 0, 32, 96, 96, 32, 0, 0, 0, 0, 32, 96},
+    {128, 64, 32, 0, 0, 32, 64, 128, 128, 64, 32, 0, 0, 32, 64, 128},
+    {160, 96, 64, 32, 32, 64, 96, 160, 160, 96, 64, 32, 32, 64, 96, 160},
+    {192, 128, 96, 64, 64, 96, 128, 192, 192, 128, 96, 64, 64, 96, 128, 192},
+    {255, 160, 128, 96, 96, 128, 160, 255, 255, 160, 128, 96, 96, 128, 160,
+     255},
+    {255, 192, 160, 128, 128, 160, 192, 255, 255, 192, 160, 128, 128, 160, 192,
+     255}};
+
+const uint8_t kHueMask[8][16] PROGMEM = {
+    {1, 11, 19, 25, 25, 22, 11, 1, 1, 11, 19, 25, 25, 22, 11, 1},
+    {1, 8, 13, 19, 25, 19, 8, 1, 1, 8, 13, 19, 25, 19, 8, 1},
+    {1, 8, 13, 16, 19, 16, 8, 1, 1, 8, 13, 16, 19, 16, 8, 1},
+    {1, 5, 11, 13, 13, 13, 5, 1, 1, 5, 11, 13, 13, 13, 5, 1},
+    {1, 5, 11, 11, 11, 11, 5, 1, 1, 5, 11, 11, 11, 11, 5, 1},
+    {0, 1, 5, 8, 8, 5, 1, 0, 0, 1, 5, 8, 8, 5, 1, 0},
+    {0, 0, 1, 5, 5, 1, 0, 0, 0, 0, 1, 5, 5, 1, 0, 0},
+    {0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0}};

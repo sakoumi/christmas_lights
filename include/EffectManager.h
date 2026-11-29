@@ -5,6 +5,7 @@
 #include <LedMatrix.h>
 #include <RTClib.h>
 #include <Timer.h>
+#include <Wire.h>
 
 /// @brief Fire brightness attenuation mask stored in program memory
 extern const uint8_t kValueMask[8][16] PROGMEM;
@@ -50,6 +51,7 @@ private:
   static constexpr uint8_t kMaxMatrixWidth = 16;
   static constexpr uint8_t kMaxGarlandLights = 14;
   static constexpr uint8_t kBallsAmount = 3;
+  static constexpr uint8_t kRtcI2cAddress = 0x68;
 
   struct GarlandLight {
     uint8_t x;
@@ -114,6 +116,19 @@ private:
   // Snowman state
   uint8_t snowman_tick_ = 0;
 
+  // Clock state
+  RTC_DS3231 *rtc_ = nullptr;
+  CRGB clock_color_ = CRGB::Cyan;
+  uint8_t clock_last_sec_ = 255;
+
+  /// @brief Check if the RTC module responds on the I2C bus
+  /// @return true if the device acknowledged address 0x68
+  bool isRtcConnected() const;
+
+  /// @brief Render digital clock (HH:MM:SS) using 3x5 font
+  /// @param color Foreground digit color
+  void effectClock();
+
   /// @brief Find the next enabled effect ID starting after a given index
   /// @param from Current effect index
   /// @return Next enabled effect index, or `from` if none are enabled
@@ -159,11 +174,6 @@ private:
   /// @param text Null-terminated string (ASCII or CP1251)
   /// @param color Mode 1 (offset hue), Mode 2 (index hue), or 24-bit RGB color
   void effectRunningText(const char *text, uint32_t color);
-
-  /// @brief Render digital clock (HH:MM:SS) using 3x5 font
-  /// @param dt Current date and time
-  /// @param color Foreground digit color
-  void effectClock(const DateTime &dt, CRGB color);
 
   /// @brief Render diagonal falling comets with fading tails
   /// @param tail_step Tail fade rate (0-255)
@@ -228,6 +238,11 @@ public:
   /// @param idx Numeric effect index
   /// @return true if enabled
   bool isEnabled(uint8_t idx) const;
+
+  /// @brief Attach an external DS3231 RTC module for the CLOCK effect
+  /// @param rtc Pointer to an initialized RTC_DS3231 instance
+  /// @param color Foreground color for clock digits
+  void attachRTC(RTC_DS3231 *rtc, CRGB color = CRGB::Cyan);
 
   /// @brief Advance active effect frame and switch effects on timer expiration
   void run();
