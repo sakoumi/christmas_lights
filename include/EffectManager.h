@@ -52,6 +52,7 @@ private:
   static constexpr uint8_t kMaxGarlandLights = 14;
   static constexpr uint8_t kBallsAmount = 3;
   static constexpr uint8_t kRtcI2cAddress = 0x68;
+  static constexpr unsigned long kDefaultSpeedTimerInterval = 70;
 
   struct GarlandLight {
     uint8_t x;
@@ -65,6 +66,7 @@ private:
   Timer speed_timer_;
   uint8_t current_effect_ = 0;
   uint32_t enabled_mask_ = 0;
+  bool speed_timer_changed_ = false;
 
   // Shared rainbow hue state
   uint8_t ihue_ = 0;
@@ -217,6 +219,9 @@ private:
 
   /// @brief Render an animated snowman with winking eye and waving arm
   void effectSnowman();
+
+  /// @brief Chane effect speed timer interval
+  void changeSpeedTimer(unsigned long interval);
 
 public:
   /// @brief Construct a new EffectManager object

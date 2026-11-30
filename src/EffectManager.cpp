@@ -2,7 +2,7 @@
 
 EffectManager::EffectManager(LedMatrix &matrix, uint32_t effect_duration_s)
     : led_matrix_(matrix), switch_timer_(effect_duration_s * 1000UL),
-      speed_timer_(70) {
+      speed_timer_(kDefaultSpeedTimerInterval) {
   enabled_mask_ = (COUNT >= 32) ? 0xFFFFFFFFUL : ((1UL << COUNT) - 1);
   randomSeed(analogRead(0) + analogRead(1));
 }
@@ -47,6 +47,9 @@ void EffectManager::resetEffectStates() {
   icicles_initialized_ = false;
   snowman_tick_ = 0;
   clock_last_sec_ = 255;
+
+  speed_timer_changed_ = false;
+  speed_timer_.setInterval(kDefaultSpeedTimerInterval);
 }
 
 void EffectManager::run() {
@@ -163,6 +166,10 @@ void EffectManager::effectFirework() {
     return;
   }
 
+  if (!speed_timer_changed_) {
+    changeSpeedTimer(100);
+  }
+
   const uint8_t w = led_matrix_.width();
   const uint8_t h = led_matrix_.height();
   if (w == 0 || h == 0) {
@@ -231,6 +238,10 @@ void EffectManager::effectColorFlash() {
 void EffectManager::effectSnowfall(uint8_t snow_dense, uint8_t wind_chance) {
   if (!speed_timer_.isTick()) {
     return;
+  }
+
+  if (!speed_timer_changed_) {
+    changeSpeedTimer(110);
   }
 
   const uint8_t w = led_matrix_.width();
@@ -380,6 +391,11 @@ void EffectManager::effectRunningText(const char *text, uint32_t color) {
   if (!speed_timer_.isTick() || text == nullptr) {
     return;
   }
+
+  if (!speed_timer_changed_) {
+    changeSpeedTimer(120);
+  }
+
   const uint8_t w = led_matrix_.width();
   if (!text_initialized_) {
     text_offset_ = w;
@@ -460,6 +476,11 @@ void EffectManager::effectFire(uint8_t hue_add, bool sparkles) {
   if (!speed_timer_.isTick()) {
     return;
   }
+
+  if (!speed_timer_changed_) {
+    changeSpeedTimer(100);
+  }
+
   const uint8_t w = led_matrix_.width();
   const uint8_t h = led_matrix_.height();
   if (w == 0 || h == 0) {
@@ -694,6 +715,11 @@ void EffectManager::effectPixelFill() {
   if (!speed_timer_.isTick()) {
     return;
   }
+
+  if (!speed_timer_changed_) {
+    changeSpeedTimer(40);
+  }
+
   uint16_t count = led_matrix_.pixels_count();
   if (count == 0) {
     return;
@@ -1045,6 +1071,12 @@ void EffectManager::effectClock() {
   led_matrix_.drawDigit3x5(sec % 10, sx + 8, bottom_y, sec_color);
 
   FastLED.show();
+}
+
+void EffectManager::changeSpeedTimer(unsigned long interval) {
+  speed_timer_.setInterval(interval);
+  speed_timer_.reset();
+  speed_timer_changed_ = true;
 }
 
 const uint8_t kValueMask[8][16] PROGMEM = {
